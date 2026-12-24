@@ -1,0 +1,11 @@
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+.kotlin/
+out/
+.cxx/
+
+# 可选的汽水音效内核，不随源码发布
+app/src/main/cpp/

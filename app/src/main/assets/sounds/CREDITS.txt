@@ -1,0 +1,3 @@
+鱼池水声素材（Freesound，CC0 / 公有领域，无需署名，留档备查）。取自 iOS 音多 App/Resources/Sounds，转成 44.1k 单声道 wav。
+pond_touch_b3_a/b/c  点水  Freesound 257349_2  arseniiv  「small water drops」
+pond_swish_e6        划水  Freesound 431627    Daen23    「Water, Gentle Movement.wav」

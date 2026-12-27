@@ -118,8 +118,8 @@ fun drawKaraoke(c: Canvas, text: String, font: Typeface, size: Float, cx: Float,
                 floatArrayOf(0f, max(0f, pr - 0.02f), min(1f, pr + 0.02f), 1f), Shader.TileMode.CLAMP)
             xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
         }
-        // 遮罩横向按字宽算，左右外延的辉光跟着两头走
-        c.drawRect(RectF(bounds.left, bounds.top, if (pr >= 0.999f) bounds.right else left + w * (pr + 0.02f) + 1, bounds.bottom), mask)
+        // 遮罩要盖满整层：DST_IN 只作用在画到的地方，漏掉的右半句会一直亮着
+        if (pr < 0.999f) c.drawRect(bounds, mask)
         c.restore()
     }
     c.restore()

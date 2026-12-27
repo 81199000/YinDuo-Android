@@ -21,8 +21,8 @@ import java.net.URL
 // 请求只带版本号 UA，不带任何账号信息。
 
 object YinDuoRemote {
-    /** 安卓更新清单，格式同果多安卓：{version, versionCode, url, sha256, size, notes}。没发布过时是 404。 */
-    const val UPDATE = "https://dl.oneduo.app/yinduo/android/latest.json"
+    /** 更新清单，挂在 GitHub 最新发行页上（附件直链，不占接口次数）：{version, versionCode, url, sha256, size, notes}。 */
+    const val UPDATE = "https://github.com/81199000/YinDuo-Android/releases/latest/download/latest.json"
     const val NOTICES = "https://dl.oneduo.app/oneduo/notices.json"
     val UA = "YinDuo-Android/${BuildConfig.VERSION_NAME}"
 
@@ -102,11 +102,12 @@ object ServiceRules {
 
     fun parseRelease(text: String): Release? = runCatching {
         val o = JSONObject(text)
-        Release(o.optString("versionName").ifEmpty { o.getString("version") }, o.getInt("versionCode"), o.getString("url"), o.optString("notes"))
+        Release(o.optString("versionName").ifEmpty { o.getString("version") }, o.getInt("versionCode"), o.getString("url"), o.optString("notes"),
+            o.optString("sha256").lowercase(), o.optLong("size"))
     }.getOrNull()?.takeIf { it.version.firstOrNull()?.isDigit() == true && it.url.startsWith("https://") }
 }
 
-class Release(val version: String, val code: Int, val url: String, val notes: String)
+class Release(val version: String, val code: Int, val url: String, val notes: String, val sha256: String = "", val size: Long = 0)
 
 data class Notice(
     val id: String, val title: String, val body: String, val date: String?, val url: String?, val action: String?,

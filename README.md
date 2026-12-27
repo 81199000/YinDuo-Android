@@ -4,11 +4,9 @@
 
 <p align="center">汽水、网易云、QQ、酷狗、波点，一个 App 里搜、听、下载，歌词落进一池会游的锦鲤。<br>原生 Kotlin + Jetpack Compose + OpenGL ES，非官方。</p>
 
-<p align="center"><a href="#构建"><b>自己构建</b></a> · <a href="#功能"><b>功能</b></a> · <a href="https://github.com/81199000/YinDuo"><b>iPhone / Mac 版</b></a></p>
+<p align="center"><a href="https://github.com/81199000/YinDuo-Android/releases/latest"><b>下载安装包</b></a> · <a href="#功能"><b>功能</b></a> · <a href="https://github.com/81199000/YinDuo"><b>iPhone / Mac 版</b></a></p>
 
 <p align="center"><a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-AGPL--3.0-blue" alt="许可 AGPL-3.0"></a></p>
-
-> 还没有发布安装包，目前需要自己从源码构建。
 
 <p align="center">
   <img src="docs/screenshots/pond.jpg" width="32%" alt="鱼池：歌词在上，封面沉在水底">
@@ -80,7 +78,11 @@
 
 ## 下载安装
 
-还没有发布安装包，目前需要自己从源码构建。要求 **Android 8.0 及以上**、64 位 ARM（arm64-v8a）。
+到 [Releases](https://github.com/81199000/YinDuo-Android/releases/latest) 下载 APK。手机、折叠屏和安卓电视用同一个安装包，要求 **Android 8.0 及以上**、ARM 处理器。
+
+- **电视**：手机上的抖多或果多打开「安装到电视」，选「音多 TV」；也可以用 U 盘装。装好后用遥控器操作，在「我的」最下面更新。
+- 32 位系统的设备用不了汽水音效，其余功能照常。
+- 以前自己构建安装过的，签名不同，要先卸载再装，登录和设置会清空。
 
 ## 构建
 
@@ -137,7 +139,7 @@ app/src/main/java/me/rrmm/yinduo/
 | [果多安卓版](https://github.com/81199000/GuoDuo-Android) | 红果短剧第三方客户端 | 安卓手机 / 折叠屏 / 平板 |
 | [果多 TV](https://github.com/81199000/GuoDuo-TV) | 用遥控器看红果短剧 | 安卓电视 / 盒子 / 投影仪 |
 | [音多](https://github.com/81199000/YinDuo) | 多平台音乐聚合播放器 | iPhone / Mac |
-| **音多安卓版**（本项目） | 多平台音乐聚合播放器，目前需要自己构建 | 安卓手机 / 折叠屏 |
+| **音多安卓版**（本项目） | 多平台音乐聚合播放器 | 安卓手机 / 折叠屏 / 电视 |
 
 所有安装包都在官网 **[oneduo.app](https://oneduo.app)**，这是长期固定入口。觉得好用，欢迎点个 Star。
 

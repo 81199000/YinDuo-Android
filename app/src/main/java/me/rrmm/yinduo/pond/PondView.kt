@@ -26,6 +26,8 @@ class PondController(ctx: Context, themeId: String = "pebbles", fish: List<Strin
     @Volatile var blackout = false
     /** 帧率上限（iOS fpsLimit，0 = 不限）：省电 30、面板拉开 15。 */
     @Volatile var fpsLimit = 0
+    /** 已画帧数，只在 GL 线程加；测帧率用。 */
+    @Volatile var frames = 0L; internal set
     var onTap: ((Float, Float) -> Unit)? = null
 
     init {
@@ -53,10 +55,12 @@ class PondController(ctx: Context, themeId: String = "pebbles", fish: List<Strin
 }
 
 @SuppressLint("ViewConstructor")
-class PondSurfaceView(context: Context, val controller: PondController, font: Typeface?) : GLSurfaceView(context) {
+class PondSurfaceView(context: Context, val controller: PondController, font: Typeface?,
+                      /** 电视传自己的换算密度，同时降水下清晰度（1080p 实测 33 → 51 帧）；手机为空。 */
+                      private val tvDensity: Float? = null) : GLSurfaceView(context) {
     /** 折叠机内外屏密度可能不同，切屏不重建 Activity，得跟着配置更新，不然玻璃和触点会按旧密度错位。 */
-    @Volatile private var density = context.resources.displayMetrics.density
-    private val gl = PondGL(context, font).also { it.coverAnimator = controller.cover }
+    @Volatile private var density = tvDensity ?: context.resources.displayMetrics.density
+    private val gl = PondGL(context, font).also { it.coverAnimator = controller.cover; if (tvDensity != null) { it.underScale = 0.5f; it.causticScale = 0.25f } }
     @Volatile private var pxW = 1; @Volatile private var pxH = 1
     private var last = 0L
     private var tapStart: FloatArray? = null
@@ -81,7 +85,7 @@ class PondSurfaceView(context: Context, val controller: PondController, font: Ty
                 val cap = controller.fpsLimit
                 if (cap > 0 && last != 0L) { val wait = 1_000_000_000L / cap - (System.nanoTime() - last); if (wait > 1_000_000) Thread.sleep(wait / 1_000_000) }
                 val now = System.nanoTime()
-                val dt = if (last == 0L) 1.0 / 60 else (now - last) / 1e9
+                val dt = if (last == 0L) 1.0 / 60 else ((now - last) / 1e9).coerceAtMost(0.25)   // 停过再接着画，别一步补完
                 last = now
                 val sx = pxW / density; val sy = pxH / density
                 controller.drain()
@@ -92,6 +96,7 @@ class PondSurfaceView(context: Context, val controller: PondController, font: Ty
                 s.step(dt)
                 gl.glass = controller.glass
                 gl.render(s, sx, sy, pxW, pxH, dt)
+                controller.frames++
             }
         })
         renderMode = RENDERMODE_CONTINUOUSLY
@@ -99,7 +104,7 @@ class PondSurfaceView(context: Context, val controller: PondController, font: Ty
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (newConfig.densityDpi > 0) density = newConfig.densityDpi / 160f
+        if (tvDensity == null && newConfig.densityDpi > 0) density = newConfig.densityDpi / 160f
     }
 
     @SuppressLint("ClickableViewAccessibility")

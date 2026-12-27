@@ -43,7 +43,12 @@ object LiveSettings {
     var saver by mutableStateOf(false); private set
     var sfx by mutableStateOf(true); private set
     var beat by mutableStateOf(true); private set
-    const val PLACE = "lyricMode2"; const val FONT = "lyricFont"; const val SAVER = "powerSaver"
+    /** 鱼池歌词垫不垫水雾（iOS lyricBacking），目前只有电视读，默认不垫。 */
+    var mist by mutableStateOf(false); private set
+    var theme by mutableStateOf(""); private set
+    /** 逗号分隔的鱼；null = 没改过，用池底自带的。 */
+    var fish by mutableStateOf<String?>(null); private set
+    const val PLACE = "lyricMode2"; const val FONT = "lyricFont"; const val SAVER = "powerSaver"; const val BACKING = "lyricBacking"
     const val SAVER_FPS = 30
 
     // SharedPreferences 只弱引用监听器，要自己留住
@@ -56,6 +61,8 @@ object LiveSettings {
             place = LyricPlace.of(sp.getString(PLACE, null)); font = LyricFont.of(sp.getString(FONT, null))
             trans = sp.getBoolean(YDPrefs.TRANS, false); cover = sp.getBoolean(YDPrefs.COVER, true)
             sfx = sp.getBoolean(me.rrmm.yinduo.pond.PondSfx.KEY, true); beat = sp.getBoolean(me.rrmm.yinduo.pond.PondBeat.KEY, true)
+            mist = sp.getString(BACKING, null) == "mist"
+            theme = sp.getString(YDPrefs.THEME, null).orEmpty(); fish = sp.getString(YDPrefs.FISH, null)
             saver = saverOn(app)
         }
         read()

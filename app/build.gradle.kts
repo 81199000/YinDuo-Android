@@ -1,3 +1,10 @@
+// 正式签名：YINDUO_SIGNING_ENV 指向一个 env 文件（YINDUO_KEYSTORE / YINDUO_STORE_PASSWORD / YINDUO_KEY_ALIAS / YINDUO_KEY_PASSWORD），
+// 文件和 keystore 都不入库。没配时 release 用 debug 签名，只能自己装机，发版脚本会拦下。
+val signingEnv: Map<String, String> = System.getenv("YINDUO_SIGNING_ENV")
+    ?.let { File(it) }?.takeIf { it.isFile }?.readLines()
+    ?.mapNotNull { l -> l.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0].trim() to it[1].trim() } }
+    ?.toMap() ?: emptyMap()
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -17,21 +24,32 @@ android {
         applicationId = "me.rrmm.yinduo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        // -Pyd.versionCode=N 只给验更新流程用
+        versionCode = (findProperty("yd.versionCode") as String?)?.toInt() ?: 2
         versionName = "0.1.0"
-        ndk { abiFilters += "arm64-v8a" }   // 汽水音效内核只编 64 位
-        if (hasTuner) externalNativeBuild { ndkBuild { arguments += "APP_PLATFORM=android-26" } }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // 不少电视系统是 32 位
+        // 汽水音效内核只编 64 位，32 位设备上音效自动关闭
+        if (hasTuner) externalNativeBuild { ndkBuild { arguments += "APP_PLATFORM=android-26"; abiFilters += "arm64-v8a" } }
     }
     if (hasTuner) externalNativeBuild { ndkBuild { path = tunerMk } }
     buildFeatures {
         buildConfig = true
         compose = true
     }
+    signingConfigs {
+        if (signingEnv["YINDUO_KEYSTORE"] != null) create("release") {
+            storeFile = file(signingEnv.getValue("YINDUO_KEYSTORE"))
+            storePassword = signingEnv["YINDUO_STORE_PASSWORD"]
+            keyAlias = signingEnv["YINDUO_KEY_ALIAS"]
+            keyPassword = signingEnv["YINDUO_KEY_PASSWORD"]
+        }
+    }
     buildTypes {
+        // 电视测试包：-PtvProbe 时换独立包名，不覆盖已装的音多，也碰不到它的登录和设置
+        debug { if (project.hasProperty("tvProbe")) applicationIdSuffix = ".tvprobe" }
         release {
             isMinifyEnabled = false
-            // 正式签名后补；现在 release 用 debug 签名，方便直接装机
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

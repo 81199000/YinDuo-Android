@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import me.rrmm.yinduo.pond.PondController
+import me.rrmm.yinduo.tv.TvInput
+import me.rrmm.yinduo.tv.TvRoot
 import me.rrmm.yinduo.ui2.PondHost
 import me.rrmm.yinduo.ui.RootScreen
 import me.rrmm.yinduo.ui2.YinDuoRoot
@@ -22,6 +24,7 @@ import me.rrmm.yinduo.ui.YinDuoTheme
 class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); me.rrmm.yinduo.net.AppForeground.active = true; onForeground?.invoke() }
     override fun onPause() { me.rrmm.yinduo.net.AppForeground.active = false; super.onPause() }
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean = TvInput.handler?.invoke(event) == true || super.dispatchKeyEvent(event)
 
     companion object {
         /** 回前台回调（iOS scenePhase == .active → checkLogins）。 */
@@ -39,18 +42,21 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        if (Build.VERSION.SDK_INT >= 33) {
+        // 电视没有通知栏，不弹这个权限
+        if (Build.VERSION.SDK_INT >= 33 && !TvInput.isTv(this)) {
             registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
                 .launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         val pondOnly = intent?.getBooleanExtra("pondOnly", false) == true
         val legacy = intent?.getBooleanExtra("legacy", false) == true
+        // 电视自动进遥控器界面；带 --ez tv true 可在手机 / 模拟器上看
+        val tv = intent?.getBooleanExtra("tv", false) == true || TvInput.isTv(this)
         setContent {
             YinDuoTheme {
                 if (pondOnly) {
                     val c = remember { PondController(this) }
                     PondHost(c, Modifier.fillMaxSize())
-                } else if (legacy) RootScreen() else YinDuoRoot()
+                } else if (legacy) RootScreen() else if (tv) TvRoot() else YinDuoRoot()
             }
         }
     }

@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.rrmm.yinduo.tv.LocalTv
+import me.rrmm.yinduo.tv.tvRing
 import me.rrmm.yinduo.model.Song
 
 /** iOS PanelTab（顺序与文字照抄） */
@@ -50,7 +52,11 @@ private val Cyan = Color(0xFF64D2FF)   // SwiftUI .cyan（深色模式 systemCya
 private fun Modifier.insideGlass(shape: androidx.compose.ui.graphics.Shape) =
     this.background(Color.White.copy(alpha = 0.10f), shape).border(0.6.dp, Color.White.copy(alpha = 0.22f), shape)
 
-internal fun Modifier.tap(onTap: () -> Unit) = composed { clickable(remember { MutableInteractionSource() }, null, onClick = onTap) }
+internal fun Modifier.tap(onTap: () -> Unit) = composed {
+    // 电视上用遥控器选，选中要看得见
+    val base = if (LocalTv.current) tvRing() else this
+    base.clickable(remember { MutableInteractionSource() }, null, onClick = onTap)
+}
 
 /** 聚合版面板（iOS YinDuoPanelContent.aggregate）：页面主体 → 分隔线 → 底部 TabStrip */
 @Composable

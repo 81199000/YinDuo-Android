@@ -284,7 +284,7 @@ private fun QRBlock(hint: String, image: Bitmap?, status: String, failed: Boolea
         Text(status, fontSize = pt(13f), color = if (failed) RedC else w(0.6f), textAlign = TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BorderedButton("刷新二维码", true, onRefresh)
-            BorderedButton(if (saved) "已存到相册" else "存到相册", image != null) {
+            if (!me.rrmm.yinduo.tv.LocalTv.current) BorderedButton(if (saved) "已存到相册" else "存到相册", image != null) {
                 image?.let { if (saveToGallery(ctx, it)) onSaved(true) }
             }
         }

@@ -292,14 +292,16 @@ class DockExtras(
 val LocalDockExtras = androidx.compose.runtime.compositionLocalOf { DockExtras() }
 
 @Composable
-private fun CapsuleActions(liked: Boolean, onLike: () -> Unit, onComments: () -> Unit) {
+internal fun CapsuleActions(liked: Boolean, onLike: () -> Unit, onComments: () -> Unit) {
     val ex = LocalDockExtras.current
     var menu by remember { mutableStateOf(false) }
     // 等间隙排开，两头对齐进度条（iOS CapsuleActionsRow）
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val room = CapsuleCount.room(maxWidth.value)
     Row(Modifier.fillMaxWidth().height(TrackLayout.lineRow.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Box {
             // 点 = 同步到所有已登录平台；长按 = 只在一家收藏（iOS Menu primaryAction）
-            ActionSlot(if (liked) "取消收藏" else "收藏", capCount(ex.likeCount), onLike, { if (ex.likePlatforms.isNotEmpty()) menu = true }) { SfHeart(liked) }
+            ActionSlot(if (liked) "取消收藏" else "收藏", capCount(ex.likeCount), room, onLike, { if (ex.likePlatforms.isNotEmpty()) menu = true }) { SfHeart(liked) }
             androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
                 Text("只在一家收藏", fontSize = pt(12f), color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                 for (p in ex.likePlatforms) {
@@ -313,8 +315,9 @@ private fun CapsuleActions(liked: Boolean, onLike: () -> Unit, onComments: () ->
                 }
             }
         }
-        ActionSlot("评论", capCount(ex.commentCount), onComments, null) { SfTextBubble() }
+        ActionSlot("评论", capCount(ex.commentCount), room, onComments, null) { SfTextBubble() }
         ex.song?.let { DownloadKey(it, ex.onDownloadLong) }
+    }
     }
 }
 
@@ -335,7 +338,7 @@ private fun DownloadKey(song: Song, onLong: () -> Unit) {
 }
 
 @Composable
-private fun ActionSlot(label: String, num: String, onTap: () -> Unit, onLong: (() -> Unit)?, icon: @Composable () -> Unit) {
+private fun ActionSlot(label: String, num: String, room: Float, onTap: () -> Unit, onLong: (() -> Unit)?, icon: @Composable () -> Unit) {
     val tap by androidx.compose.runtime.rememberUpdatedState(onTap)
     val long by androidx.compose.runtime.rememberUpdatedState(onLong)
     Row(Modifier.height(TrackLayout.lineRow.dp)
@@ -344,8 +347,25 @@ private fun ActionSlot(label: String, num: String, onTap: () -> Unit, onLong: ((
         .pointerInput(Unit) { detectTapGestures(onLongPress = { long?.invoke() }, onTap = { tap() }) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Box(Modifier.width(22.dp).height(TrackLayout.lineRow.dp), contentAlignment = Alignment.Center) { icon() }
-        if (num.isNotEmpty()) Text(num, fontSize = pt(12f), fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.7f), maxLines = 1, softWrap = false)
+        if (num.isNotEmpty()) CountText(num, room)
     }
+}
+
+/** 收藏、评论两格能分到的数字宽度：窄屏（360 宽只剩 112）不够放时先去小数再缩字，不压到旁边的键。 */
+private object CapsuleCount {
+    const val ICON = 22f; const val GAP = 3f; const val SPACE = 6f; const val DOWNLOAD = 23f
+    fun room(rowW: Float) = ((rowW - DOWNLOAD - SPACE * 2) / 2 - ICON - GAP).coerceAtLeast(0f)
+}
+
+@Composable
+private fun CountText(num: String, room: Float) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = androidx.compose.ui.text.TextStyle(fontSize = pt(12f), fontWeight = FontWeight.SemiBold)
+    val density = LocalDensity.current.density
+    fun width(s: String) = measurer.measure(s, style, maxLines = 1, softWrap = false).size.width / density
+    val text = if (width(num) <= room) num else num.replace(Regex("\\.\\d"), "")
+    val scale = (room / width(text).coerceAtLeast(1f)).coerceIn(0.5f, 1f)
+    Text(text, fontSize = pt(12f * scale), fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.7f), maxLines = 1, softWrap = false)
 }
 
 /** SF Symbol heart（20pt semibold）：线宽约 2pt 的空心心形，实心时粉色 */

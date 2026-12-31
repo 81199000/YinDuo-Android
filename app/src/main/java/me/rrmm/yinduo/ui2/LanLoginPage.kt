@@ -192,15 +192,5 @@ fun LanLoginPage(vm: AppViewModel, agg: AggState, lan: LanLogin, onClose: () -> 
         }
     }
     // 汽水扫码碰上官方安全验证：在这里铺出验证页（iOS QishuiVerificationSheet）
-    lan.verifyView?.let { web ->
-        androidx.compose.ui.window.Dialog({ lan.cancelVerification() }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-            Column(Modifier.fillMaxSize().background(Color(0xFF1C1C1E))) {
-                Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("汽水安全验证", fontSize = pt(16f), fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.weight(1f))
-                    Text("取消", fontSize = pt(15f), color = CyanC, modifier = Modifier.tap { lan.cancelVerification() })
-                }
-                androidx.compose.ui.viewinterop.AndroidView({ (web.parent as? android.view.ViewGroup)?.removeView(web); web }, Modifier.fillMaxSize().background(Color.White))
-            }
-        }
-    }
+    lan.verifyView?.let { web -> QishuiVerifyDialog(web, { lan.cancelVerification() }) }
 }

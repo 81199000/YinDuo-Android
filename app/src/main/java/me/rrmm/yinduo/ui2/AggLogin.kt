@@ -182,18 +182,7 @@ fun QishuiQRPane(vm: AppViewModel, onDone: () -> Unit) {
         else QishuiScan(login, onDone)
     }
     verifyView?.let { web ->
-        androidx.compose.ui.window.Dialog({ login.cancelVerification() },
-            androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-            Column(Modifier.fillMaxSize().background(Color(0xFF1C1C1E))) {
-                Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("汽水安全验证", fontSize = pt(16f), fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.weight(1f))
-                    if (!phone) Text("改用手机号", fontSize = pt(15f), color = CyanC, modifier = Modifier.padding(end = 20.dp).tap { login.cancel(); phone = true })
-                    Text("取消", fontSize = pt(15f), color = CyanC, modifier = Modifier.tap { login.cancelVerification() })
-                }
-                androidx.compose.ui.viewinterop.AndroidView({ (web.parent as? android.view.ViewGroup)?.removeView(web); web },
-                    Modifier.fillMaxSize().background(Color.White))
-            }
-        }
+        QishuiVerifyDialog(web, { login.cancelVerification() }, if (phone) null else ({ login.cancel(); phone = true }))
     }
 }
 

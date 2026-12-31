@@ -106,6 +106,8 @@ class PlaybackService : MediaSessionService() {
                     }
                     override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) {
                         if (d !== active) return
+                        stopInterruptionWatch()
+                        if (!on && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) watchInterruption()
                         // 暂停：还在渐弱的上一首一起停；渐弱到一半又点播放：渐回来
                         if (!on) idle.let { if (it.player.playWhenReady) it.clear() }
                         else if (d.retiring) { d.retiring = false; d.rampTo(1f, CrossfadeChoice.SHORT_SECONDS) }
@@ -145,6 +147,37 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, active.exposed).setSessionActivity(open).build()
         instance = this
     }
+
+    // ---------------- 短打断后续播 ----------------
+    private var interruptionWatch: Runnable? = null
+    private fun stopInterruptionWatch() { interruptionWatch?.let(main::removeCallbacks); interruptionWatch = null }
+
+    private fun watchInterruption() {
+        val am = getSystemService(android.media.AudioManager::class.java)
+        fun outputs() = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).map { it.id }.toSet()
+        val rule = ShortInterruption(android.os.SystemClock.elapsedRealtime()); val before = outputs(); val song = active.player.currentMediaItem?.mediaId
+        android.util.Log.i("YinDuo", "声音被别的 App 拿走，等它结束")
+        interruptionWatch = object : Runnable {
+            override fun run() {
+                val busy = am.isMusicActive || am.mode != android.media.AudioManager.MODE_NORMAL || am.activeRecordingConfigurations.isNotEmpty()
+                when (rule.tick(android.os.SystemClock.elapsedRealtime(), busy)) {
+                    ShortInterruption.Next.WAIT -> main.postDelayed(this, ShortInterruption.STEP)
+                    ShortInterruption.Next.GIVE_UP -> { interruptionWatch = null; session?.let { onUpdateNotification(it, false) }; android.util.Log.i("YinDuo", "打断超过一分钟，不自动续播") }
+                    ShortInterruption.Next.RESUME -> {
+                        interruptionWatch = null
+                        // 等的时候拔了耳机就不外放
+                        val ok = outputs().containsAll(before) && active.player.currentMediaItem?.mediaId == song
+                        if (ok) active.player.play() else session?.let { onUpdateNotification(it, false) }
+                        android.util.Log.i("YinDuo", "打断结束 续播=$ok 在放=${active.player.playWhenReady}")
+                    }
+                }
+            }
+        }.also { main.postDelayed(it, ShortInterruption.STEP) }
+    }
+
+    /** 等打断结束的这一分钟留在前台：退下去以后，系统不让后台的 App 再拿声音。 */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) =
+        super.onUpdateNotification(session, startInForegroundRequired || interruptionWatch != null)
 
     // ---------------- 切歌过渡 ----------------
 
@@ -194,6 +227,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         instance = null
+        stopInterruptionWatch()
         session?.release(); session = null
         decks.forEach { it.cancelRamp(); it.player.release() }
         super.onDestroy()

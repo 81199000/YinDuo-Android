@@ -25,8 +25,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // -Pyd.versionCode=N 只给验更新流程用
-        versionCode = (findProperty("yd.versionCode") as String?)?.toInt() ?: 3
-        versionName = "0.2.0"
+        versionCode = (findProperty("yd.versionCode") as String?)?.toInt() ?: 4
+        versionName = "0.2.1"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // 不少电视系统是 32 位
         // 汽水音效内核只编 64 位，32 位设备上音效自动关闭
         if (hasTuner) externalNativeBuild { ndkBuild { arguments += "APP_PLATFORM=android-26"; abiFilters += "arm64-v8a" } }
